@@ -84,4 +84,20 @@ class MixTest {
         adjust.adjust(pcm, .08f)
         assertTrue(pcm[1] > 0 && pcm[3] < 0)
     }
+
+    @Test fun inputLevelPreservesSilenceGate() {
+        val adjust = InputLevel()
+        val gate = SilenceGate()
+        // Тихий фоновий шум (пік 40, RMS ~7) при приглушенні 8% не повинен ламати SilenceGate.
+        val hum = ByteArray(3200)
+        for (i in 0 until hum.size step 40) hum[i] = 40
+        repeat(149) {
+            val frame = hum.copyOf()
+            adjust.adjust(frame, .08f)
+            assertEquals(SilenceGate.Action.SEND, gate.accept(frame))
+        }
+        val trigger = hum.copyOf()
+        adjust.adjust(trigger, .08f)
+        assertEquals(SilenceGate.Action.END, gate.accept(trigger))
+    }
 }

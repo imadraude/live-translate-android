@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Live Translate</string>
+    <string name="tile_label">Translate</string>
+    <string name="tile_open">Open</string>
+    <string name="tile_resume">Resume</string>
+    <string name="tile_pause">Pause</string>
+
+    <string name="notification_channel_name">Live translation</string>
+    <string name="notification_title_with_source">Live Translate · %1$s</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_start">Start translating</string>
+    <string name="action_add_key">Add Gemini API key</string>
+    <string name="action_enable_output">Turn on dubbing or subtitles</string>
+    <string name="action_allow_subtitles">Allow subtitles over apps</string>
+    <string name="action_allow_overlay">Allow display over video</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+    <string name="action_copy_shizuku">Copy Shizuku</string>
+    <string name="action_copy_adb">Copy ADB</string>
+
+    <string name="key_button_set">Key ✓</string>
+    <string name="key_button_add">+ Key</string>
+    <string name="key_dialog_title">Gemini API key</string>
+    <string name="key_dialog_description">Paste your personal API key from Google AI Studio. It is encrypted on this device with Android Keystore and sent only to Google.</string>
+    <string name="key_dialog_get_link">Get a key in Google AI Studio ↗</string>
+    <string name="key_dialog_label_new">New API key</string>
+    <string name="key_dialog_label_initial">API key</string>
+    <string name="key_dialog_delete">Remove saved key</string>
+
+    <string name="badge_live">LIVE</string>
+    <string name="badge_paused">PAUSED</string>
+    <string name="badge_ready">GEMINI LIVE</string>
+    <string name="status_ready">Ready to translate</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_preparing">Getting ready…</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_waiting_source">Looking for an active player…</string>
+    <string name="status_finished">Translation stopped</string>
+    <string name="status_session_ended">Session ended</string>
+    <string name="status_system_stopped">Android stopped audio capture</string>
+    <string name="status_capture_unavailable">Audio capture isn\'t available. Check permissions and try again</string>
+    <string name="status_source_not_found">Couldn\'t find an active player. Start playback and try again</string>
+    <string name="status_reenter_key">Couldn\'t unlock your API key. Please save it again</string>
+    <string name="status_capture_failed">Couldn\'t capture playback audio. Try starting again</string>
+    <string name="status_playback_error">Voice playback stopped unexpectedly</string>
+
+    <string name="idle_hint">Confirm screen capture and press play in your video app. Pause other background players so the right app is picked automatically.</string>
+
+    <string name="section_audio">Audio &amp; ducking</string>
+    <string name="section_overlay">Subtitles &amp; controls</string>
+    <string name="section_advanced">Voice &amp; model</string>
+
+    <string name="label_translate_to">Translate into</string>
+    <string name="label_dubbing">Voice dubbing</string>
+    <string name="label_dubbing_volume">Voice</string>
+    <string name="label_original_volume">Original</string>
+    <string name="label_auto_duck">Auto-duck original</string>
+    <string name="label_under_voice">While speaking</string>
+    <string name="label_subtitles">Live subtitles</string>
+    <string name="label_font_size">Size</string>
+    <string name="label_bg_opacity">Backdrop</string>
+    <string name="label_floating_button">Floating button</string>
+    <string name="label_voice">Voice</string>
+    <string name="label_voice_match">Match speaker</string>
+    <string name="label_model">Model</string>
+    <string name="subtitle_preview_sample">Live subtitles will look like this.</string>
+
+    <string name="dump_card_title">One-time setup: DUMP permission</string>
+    <string name="dump_card_body">Needed once so Live Translate can spot your active player and duck its volume automatically. Grant it via Shizuku (Termux) or ADB:</string>
+    <string name="toast_command_copied">Command copied to clipboard</string>
+
+    <string name="dialog_language_title">Target language</string>
+    <string name="dialog_voice_title">Voice</string>
+    <string name="dialog_model_title">Model</string>
+
+    <string name="toast_stop_first">Stop the current session first</string>
+    <string name="toast_keep_one_output">Keep dubbing or subtitles on, or pause the session</string>
+    <string name="toast_overlay_fallback">Enable "Display over other apps" in Android settings</string>
+    <string name="toast_capture_cancelled">Audio capture cancelled</string>
+    <string name="toast_start_failed">Android didn\'t allow starting the translation service</string>
+    <string name="toast_mic_required">Android requires microphone permission to capture app audio</string>
+    <string name="toast_dump_required">Grant the DUMP permission via Shizuku or ADB first</string>
+    <string name="toast_key_save_failed">Couldn\'t save key. Make sure it has no spaces or special symbols</string>
+
+    <string name="source_no_dump">Can\'t read audio sessions — check the DUMP permission</string>
+    <string name="source_ambiguous">Multiple players are playing. Pause all but one</string>
+    <string name="source_found">Player detected · %1$s</string>
+    <string name="source_unknown_name">Couldn\'t identify the player name</string>
+    <string name="source_start_playback">Press play in the app you want to translate</string>
+
+    <string name="mixer_no_dump">Can\'t read audio sessions — check the DUMP permission</string>
+    <string name="mixer_waiting">Waiting for audio from the player</string>
+    <string name="mixer_unsupported">This player doesn\'t support volume ducking</string>
+    <string name="mixer_level">Original · %1$d%%</string>
+
+    <string name="live_connecting">Connecting to Gemini…</string>
+    <string name="live_reconnecting">Reconnecting…</string>
+    <string name="live_translating">Translating live</string>
+    <string name="live_silence">Quiet for a bit — check playback and audio access</string>
+    <string name="live_waiting_audio">Standing by for audio</string>
+    <string name="live_invalid_key">Check your Gemini API key and model access</string>
+    <string name="live_invalid_config">Check your API key, model, and selected voice</string>
+    <string name="live_quota">Gemini quota reached. Please try again later</string>
+    <string name="live_lost">Lost connection to Gemini. Check your internet</string>
+    <string name="live_retrying">Connection dropped · retry %1$d/%2$d</string>
+
+    <string name="lang_uk">Ukrainian</string>
+    <string name="lang_en">English</string>
+    <string name="lang_pl">Polish</string>
+    <string name="lang_de">German</string>
+    <string name="lang_fr">French</string>
+    <string name="lang_es">Spanish</string>
+    <string name="lang_it">Italian</string>
+    <string name="lang_pt">Portuguese</string>
+    <string name="lang_nl">Dutch</string>
+    <string name="lang_sv">Swedish</string>
+    <string name="lang_cs">Czech</string>
+    <string name="lang_ro">Romanian</string>
+    <string name="lang_tr">Turkish</string>
+    <string name="lang_ja">Japanese</string>
+    <string name="lang_ko">Korean</string>
+    <string name="lang_zh">Chinese</string>
+</resources>

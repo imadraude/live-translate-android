@@ -1,4 +1,4 @@
-name: Android CI
+name: Android CI & Release
 
 on:
   pull_request:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-ci-${{ github.ref }}
@@ -17,6 +17,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+      apk_sha256: ${{ steps.sign.outputs.apk_sha256 }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -53,10 +56,13 @@ jobs:
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Run unit tests and assemble APKs
+      - name: Run unit tests, lint, and assemble APKs
         run: |
           chmod +x ./gradlew ./sign-release.sh
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
+          ./gradlew --no-daemon \
+            -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" \
+            -Dorg.gradle.workers.max=4 \
+            testDebugUnitTest lintDebug assembleDebug assembleRelease
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -66,7 +72,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Sign release APK
+      - name: Sign and verify release APK
         id: sign
         if: github.event_name != 'pull_request'
         env:
@@ -74,6 +80,7 @@ jobs:
           SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
           EXPECTED_CERT_SHA256: '7931e89e060baf03ee31ea39765dadf4778a4063b3786f5f7f467d1467960316'
         run: |
+          set -euo pipefail
           if [ -z "${SIGNING_KEYSTORE_BASE64:-}" ] || [ -z "${SIGNING_KEYSTORE_PASSWORD:-}" ]; then
             echo "Signing secrets not configured; skipping release signing."
             echo "signed=false" >> "$GITHUB_OUTPUT"
@@ -90,7 +97,8 @@ jobs:
             echo "::error::Signed APK certificate SHA-256 does not match expected signing key ($EXPECTED_CERT_SHA256)"
             exit 1
           fi
-          SHA="$(sha256sum apk/LiveTranslate.apk | awk '{print $1}')"
+          (cd apk && sha256sum LiveTranslate.apk > LiveTranslate.apk.sha256)
+          SHA="$(awk '{print $1}' apk/LiveTranslate.apk.sha256)"
           echo "apk_sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
@@ -103,24 +111,48 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: live-translate-release-signed
-          path: apk/LiveTranslate.apk
+          path: |
+            apk/LiveTranslate.apk
+            apk/LiveTranslate.apk.sha256
           if-no-files-found: error
           retention-days: 14
 
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.build.outputs.signed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download signed release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: live-translate-release-signed
+          path: release-out
+
       - name: Publish GitHub Release for tag
-        if: startsWith(github.ref, 'refs/tags/v') && steps.sign.outputs.signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          APK_SHA256: ${{ steps.sign.outputs.apk_sha256 }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          APK_SHA256: ${{ needs.build.outputs.apk_sha256 }}
         run: |
-          TAG="$GITHUB_REF_NAME"
+          set -euo pipefail
           VERSION="${TAG#v}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" apk/LiveTranslate.apk --clobber
+          SIZE="$(du -h release-out/LiveTranslate.apk | awk '{print $1}')"
+          NOTES="$(printf 'Live Translate %s for Android (`minSdk 29`, `targetSdk 36`).\n\n- **APK:** `LiveTranslate.apk` (%s, R8 minified & signed)\n- **SHA-256:** `%s`\n- **Obtainium:** Add `https://github.com/%s` in Obtainium for automatic updates.\n' "$VERSION" "$SIZE" "$APK_SHA256" "$REPO")"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release-out/LiveTranslate.apk \
+              release-out/LiveTranslate.apk.sha256 \
+              --repo "$REPO" \
+              --clobber
           else
-            NOTES="$(printf 'Live Translate %s для Android (підписаний релізний APK).\n\nФайл: `LiveTranslate.apk`\nSHA-256: `%s`\n' "$VERSION" "$APK_SHA256")"
-            gh release create "$TAG" apk/LiveTranslate.apk \
+            gh release create "$TAG" \
+              release-out/LiveTranslate.apk \
+              release-out/LiveTranslate.apk.sha256 \
+              --repo "$REPO" \
               --title "Live Translate $VERSION" \
-              --generate-notes \
-              --notes "$NOTES"
+              --notes "$NOTES" \
+              --generate-notes
           fi

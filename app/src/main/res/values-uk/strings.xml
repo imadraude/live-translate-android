@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Live Translate</string>
+    <string name="tile_label">Переклад</string>
+    <string name="tile_open">Відкрити</string>
+    <string name="tile_resume">Продовжити</string>
+    <string name="tile_pause">Пауза</string>
+
+    <string name="notification_channel_name">Живий переклад</string>
+    <string name="notification_title_with_source">Live Translate · %1$s</string>
+    <string name="action_pause">Пауза</string>
+    <string name="action_resume">Продовжити</string>
+    <string name="action_stop">Зупинити</string>
+    <string name="action_start">Почати переклад</string>
+    <string name="action_add_key">Додати ключ Gemini</string>
+    <string name="action_enable_output">Увімкніть озвучку або субтитри</string>
+    <string name="action_allow_subtitles">Дозволити субтитри</string>
+    <string name="action_allow_overlay">Дозволити показ поверх відео</string>
+    <string name="action_close">Закрити</string>
+    <string name="action_cancel">Скасувати</string>
+    <string name="action_save">Зберегти</string>
+    <string name="action_show">Показати</string>
+    <string name="action_hide">Сховати</string>
+    <string name="action_copy_shizuku">Копіювати Shizuku</string>
+    <string name="action_copy_adb">Копіювати ADB</string>
+
+    <string name="key_button_set">Ключ ✓</string>
+    <string name="key_button_add">+ Ключ</string>
+    <string name="key_dialog_title">Ключ Gemini</string>
+    <string name="key_dialog_description">Вставте особистий API-ключ із Google AI Studio. Він шифрується на телефоні через Android Keystore і надсилається лише до Google.</string>
+    <string name="key_dialog_get_link">Отримати ключ у Google AI Studio ↗</string>
+    <string name="key_dialog_label_new">Новий ключ</string>
+    <string name="key_dialog_label_initial">API-ключ</string>
+    <string name="key_dialog_delete">Видалити збережений ключ</string>
+
+    <string name="badge_live">НАЖИВО</string>
+    <string name="badge_paused">НА ПАУЗІ</string>
+    <string name="badge_ready">GEMINI LIVE</string>
+    <string name="status_ready">Готовий до перекладу</string>
+    <string name="status_starting">Запуск…</string>
+    <string name="status_preparing">Підготовка…</string>
+    <string name="status_paused">На паузі</string>
+    <string name="status_waiting_source">Шукаємо активний плеєр…</string>
+    <string name="status_finished">Переклад завершено</string>
+    <string name="status_session_ended">Сеанс завершено</string>
+    <string name="status_system_stopped">Android зупинив захоплення звуку</string>
+    <string name="status_capture_unavailable">Захоплення недоступне. Перевірте дозволи та спробуйте ще раз</string>
+    <string name="status_source_not_found">Не вдалося знайти активний плеєр. Увімкніть відео й спробуйте ще раз</string>
+    <string name="status_reenter_key">Не вдалося прочитати ключ Gemini. Збережіть його ще раз</string>
+    <string name="status_capture_failed">Не вдалося захопити звук. Спробуйте запустити знову</string>
+    <string name="status_playback_error">Відтворення озвучки перервалося</string>
+
+    <string name="idle_hint">Підтвердьте захоплення й увімкніть відео. Інші фонові плеєри краще поставити на паузу, щоб перекладач точно підхопив потрібний звук.</string>
+
+    <string name="section_audio">Звук і приглушення</string>
+    <string name="section_overlay">Субтитри й керування</string>
+    <string name="section_advanced">Голос і модель</string>
+
+    <string name="label_translate_to">Перекладати на</string>
+    <string name="label_dubbing">Озвучка</string>
+    <string name="label_dubbing_volume">Озвучка</string>
+    <string name="label_original_volume">Оригінал</string>
+    <string name="label_auto_duck">Автоприглушення</string>
+    <string name="label_under_voice">Під час мовлення</string>
+    <string name="label_subtitles">Живі субтитри</string>
+    <string name="label_font_size">Розмір</string>
+    <string name="label_bg_opacity">Тло</string>
+    <string name="label_floating_button">Плаваюча кнопка</string>
+    <string name="label_voice">Голос</string>
+    <string name="label_voice_match">Як в оригіналі</string>
+    <string name="label_model">Модель</string>
+    <string name="subtitle_preview_sample">Ось так виглядатимуть живі субтитри.</string>
+
+    <string name="dump_card_title">Одноразове налаштування: дозвіл DUMP</string>
+    <string name="dump_card_body">Потрібен один раз, щоб перекладач знаходив активний плеєр і приглушував оригінал. Надайте його через Shizuku (Termux) або ADB:</string>
+    <string name="toast_command_copied">Команду скопійовано</string>
+
+    <string name="dialog_language_title">Мова перекладу</string>
+    <string name="dialog_voice_title">Голос</string>
+    <string name="dialog_model_title">Модель</string>
+
+    <string name="toast_stop_first">Спершу зупиніть поточний сеанс</string>
+    <string name="toast_keep_one_output">Залиште озвучку або субтитри, або поставте сеанс на паузу</string>
+    <string name="toast_overlay_fallback">Дозвольте «Показ поверх інших застосунків» у налаштуваннях Android</string>
+    <string name="toast_capture_cancelled">Захоплення скасовано</string>
+    <string name="toast_start_failed">Android не дозволив запустити переклад</string>
+    <string name="toast_mic_required">Для захоплення звуку застосунків Android вимагає дозвіл на мікрофон</string>
+    <string name="toast_dump_required">Спершу надайте дозвіл DUMP через Shizuku або ADB</string>
+    <string name="toast_key_save_failed">Не вдалося зберегти ключ. Перевірте, щоб не було пробілів чи зайвих символів</string>
+
+    <string name="source_no_dump">Немає доступу до аудіосесій — перевірте дозвіл DUMP</string>
+    <string name="source_ambiguous">Грає кілька плеєрів. Поставте зайві на паузу</string>
+    <string name="source_found">Знайдено плеєр · %1$s</string>
+    <string name="source_unknown_name">Не вдалося визначити назву плеєра</string>
+    <string name="source_start_playback">Увімкніть відео у потрібному застосунку</string>
+
+    <string name="mixer_no_dump">Немає доступу до аудіосесій — перевірте дозвіл DUMP</string>
+    <string name="mixer_waiting">Очікуємо на звук плеєра</string>
+    <string name="mixer_unsupported">Цей плеєр не підтримує приглушення</string>
+    <string name="mixer_level">Оригінал · %1$d%%</string>
+
+    <string name="live_connecting">З’єднуємося з Gemini…</string>
+    <string name="live_reconnecting">Відновлюємо зв’язок…</string>
+    <string name="live_translating">Перекладаємо наживо</string>
+    <string name="live_silence">Тиша — перевірте відтворення й доступ до звуку</string>
+    <string name="live_waiting_audio">Очікуємо на звук</string>
+    <string name="live_invalid_key">Перевірте ключ Gemini та доступ до моделі</string>
+    <string name="live_invalid_config">Перевірте ключ, модель і вибраний голос</string>
+    <string name="live_quota">Квоту Gemini вичерпано. Спробуйте пізніше</string>
+    <string name="live_lost">Зв’язок із Gemini втрачено. Перевірте інтернет</string>
+    <string name="live_retrying">Немає зв’язку · спроба %1$d/%2$d</string>
+
+    <string name="lang_uk">Українська</string>
+    <string name="lang_en">Англійська</string>
+    <string name="lang_pl">Польська</string>
+    <string name="lang_de">Німецька</string>
+    <string name="lang_fr">Французька</string>
+    <string name="lang_es">Іспанська</string>
+    <string name="lang_it">Італійська</string>
+    <string name="lang_pt">Португальська</string>
+    <string name="lang_nl">Нідерландська</string>
+    <string name="lang_sv">Шведська</string>
+    <string name="lang_cs">Чеська</string>
+    <string name="lang_ro">Румунська</string>
+    <string name="lang_tr">Турецька</string>
+    <string name="lang_ja">Японська</string>
+    <string name="lang_ko">Корейська</string>
+    <string name="lang_zh">Китайська</string>
+</resources>

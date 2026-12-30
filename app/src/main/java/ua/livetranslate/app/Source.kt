@@ -1,30 +1,42 @@
 package ua.livetranslate.app
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.SystemClock
+import android.util.Log
 import android.widget.Toast
 import kotlinx.coroutines.*
 
+private const val SOURCE_TAG = "LiveTranslate.Source"
+
 data class Source(val label: String, val uid: Int)
 
-@Suppress("DEPRECATION")
+private fun PackageManager.resolveSource(uid: Int): Source? {
+    val pkgs = getPackagesForUid(uid)?.takeIf { it.isNotEmpty() } ?: return null
+    val chosen = pkgs.firstOrNull { getLaunchIntentForPackage(it) != null } ?: pkgs.first()
+    val info = runCatching { getApplicationInfo(chosen, 0) }.getOrNull() ?: return null
+    return if (info.uid == uid) Source(info.loadLabel(this).toString(), uid) else null
+}
+
 suspend fun Context.awaitSource(status: (String) -> Unit): Source? {
     val detector = SinglePlayer(applicationInfo.uid)
     var previous = ""
-    val deadline = android.os.SystemClock.elapsedRealtime() + 60000
-    while (android.os.SystemClock.elapsedRealtime() < deadline) {
-        delay(500)
-        val uid = withContext(Dispatchers.IO) { detector.observe(playingSessions().keys) }
-        val candidate = uid?.let {
-            val pm = packageManager
-            val pkg = pm.getPackagesForUid(it)?.singleOrNull() ?: return@let null
-            val info = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull() ?: return@let null
-            if (info.uid == it) Source(info.loadLabel(pm).toString(), it) else null
+    val deadline = SystemClock.elapsedRealtime() + 60_000L
+    while (SystemClock.elapsedRealtime() < deadline) {
+        delay(350)
+        val owners = withContext(Dispatchers.IO) {
+            runCatching { playingSessions().keys }
+                .onFailure { Log.w(SOURCE_TAG, "playingSessions scan failed", it) }
+                .getOrNull()
         }
+        val uid = owners?.let { detector.observe(it) }
+        val candidate = uid?.let { packageManager.resolveSource(it) }
         val message = when {
-            detector.ambiguous -> "Кілька плеєрів. Залиште звук лише в одному"
-            candidate != null -> "Джерело звуку · ${candidate.label}"
-            uid != null -> "Не вдалося визначити назву плеєра"
-            else -> "Увімкніть відтворення в потрібному застосунку"
+            owners == null -> getString(R.string.source_no_dump)
+            detector.ambiguous -> getString(R.string.source_ambiguous)
+            candidate != null -> getString(R.string.source_found, candidate.label)
+            uid != null -> getString(R.string.source_unknown_name)
+            else -> getString(R.string.source_start_playback)
         }
         if (message != previous) {
             status(message)
@@ -33,8 +45,12 @@ suspend fun Context.awaitSource(status: (String) -> Unit): Source? {
             previous = message
         }
         if (candidate != null) {
-            delay(1400)
-            val confirmed = withContext(Dispatchers.IO) { detector.observe(playingSessions().keys) }
+            delay(700)
+            val confirmed = withContext(Dispatchers.IO) {
+                runCatching { detector.observe(playingSessions().keys) }
+                    .onFailure { Log.w(SOURCE_TAG, "confirm scan failed", it) }
+                    .getOrNull()
+            }
             if (candidate.uid == confirmed) return candidate
         }
     }

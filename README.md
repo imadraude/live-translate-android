@@ -1,78 +1,85 @@
-# Live Translate 1.2 для Android
+# Live Translate for Android
 
-Переклад мовлення з одного застосунку через [Gemini Live Translate](https://aistudio.google.com/docs/live-api/live-translate). Автопошук розрахований на Android 17 з дозволом DUMP. Для першого запуску потрібні інтернет і [особистий ключ Gemini API](https://aistudio.google.com/apikey).
+**English** | [Українська](README.uk.md)
 
-## Перший запуск
+Real-time voice dubbing and floating subtitles for any Android media app, powered by [Gemini Live Translate](https://aistudio.google.com/docs/live-api/live-translate).
 
-1. Встановіть `apk/LiveTranslate.apk` і відкрийте Live Translate.
-2. Натисніть **+ Ключ**, вставте ключ і збережіть його. Не надсилайте ключ у чат.
-3. Зупиніть зайві фонові плеєри. Встановіть потрібну мову. Початково вибрано українську.
-4. Для субтитрів і плаваючої кнопки натисніть **Дозволити показ поверх відео**. У системному списку знайдіть Live Translate й увімкніть дозвіл. Без нього субтитри видно тільки в самому перекладачі.
-5. Натисніть **Почати переклад**. Android вимагає дозвіл на мікрофон для доступу до внутрішнього звуку. Застосунок читає лише звук відтворення, не записує мікрофон і не отримує кадрів екрана. Дозвольте сповіщення для швидкого керування.
-6. У системному діалозі захоплення виберіть потрібний застосунок, якщо Android пропонує вибір. Підтвердьте захоплення й увімкніть відео з мовленням іноземною мовою. Якщо відео вже українською, при перекладі на українську Gemini мовчатиме.
+Watch videos, streams, or lectures in another language without leaving your player — Live Translate listens to internal playback audio, automatically lowers the original track while speaking, and overlays clean floating captions.
 
-## Як визначається джерело
+## Highlights
 
-Внутрішнього списку застосунків немає. Android показує системний діалог, але не передає Live Translate ідентифікатор обраного плеєра. Live Translate шукає єдиний активний медіазастосунок у поточному профілі. Фоновий плеєр також може стати джерелом, навіть якщо ви вибрали інше вікно в системному меню.
+- **Real-time voice dubbing + floating subtitles** powered by `gemini-4-live-translate` (16 target languages, automatic speaker voice matching or preset voices).
+- **Automatic original audio ducking** via Android `DynamicsProcessing` with smooth recovery and adjustable levels.
+- **No microphone recording or screen frames** — captures only internal app playback audio (`AudioPlaybackCapture`).
+- **Floating controls & Quick Settings tile** — drag subtitles or the pause/resume bubble anywhere; long-press the bubble to return to the app.
+- **Smart silence handling** — stops streaming after 15 s of silence and disconnects after 60 s to save API quota and battery.
+- **Private by design** — no analytics, no backend server, no cloud backup; your Gemini API key stays encrypted in Android Keystore.
+- **English & Ukrainian UI** with Android 13+ per-app language support.
 
-Якщо відтворення немає або є кілька плеєрів, перекладач чекає до хвилини. У цей час аудіо не передається. Назва знайденого плеєра з’являється перед підключенням до Gemini й залишається в сповіщенні. Переконайтеся, що це потрібний плеєр. Якщо ні, зупиніть сеанс. До його завершення джерело не змінюється навіть після паузи. Для зміни плеєра зупиніть переклад і запустіть знову.
+## Install & Auto-Update with Obtainium (Recommended)
 
-## Керування
+Signed APKs are published automatically to GitHub Releases. [Obtainium](https://github.com/ImranR98/Obtainium) installs and updates Live Translate in place while preserving both your saved API key and your `DUMP` permission:
 
-- Перетягніть субтитри або плаваючу кнопку в зручне місце. Короткий дотик до кнопки ставить сеанс на паузу чи відновлює його. Довгий відкриває Live Translate.
-- Сповіщення дозволяє зупинити переклад або зробити паузу. Щоб додати плитку **Переклад**, відкрийте редагування швидких налаштувань Android. Плитка перемикає паузу, а коли сеансу немає, відкриває застосунок.
-- Повзунок **Переклад** керує гучністю озвучки. Системна гучність медіа впливає і на оригінал, і на переклад. Для самих субтитрів вимкніть озвучку. Gemini усе одно генерує звук, тому цей режим теж витрачає квоту.
-- Щоб змінити джерело, мову, голос, модель чи ключ, зупиніть переклад. Типово використовується `gemini-4-live-translate` з автоматичним відтворенням тембру. У розділі **Голос і модель** доступні голоси й резервна модель, якщо Google надає до неї доступ.
-- У разі тиші передавання припиняється через 15 с, з’єднання закривається через 60 с. Застосунок і далі локально перевіряє наявність звуку. Пауза зупиняє читання звуку і мережевий сеанс, **Зупинити** також звільняє системний дозвіл захоплення.
+1. Open **Obtainium** → **Add App**.
+2. Paste the repository URL:
+   ```text
+   https://github.com/imadraude/live-translate-android
+   ```
+3. Tap **Add** → **Install**.
 
-## Регулювання оригіналу
+> **Tip:** If you already use Shizuku, enable **Use Shizuku** in Obtainium settings for one-tap background updates.
 
-З озвучкою початковий рівень оригіналу становить 20%, під час дубляжу 8%, гучність перекладу 100%. Це частки амплітуди. Повзунок **Під час озвучки** не може перевищувати **Оригінал**. Щоб мати сталу гучність, вимкніть **Автоприглушення**. Щоб вимкнути обробку, додатково поверніть **Оригінал** на 100%.
+Or download `LiveTranslate.apk` directly from the [latest GitHub Release](https://github.com/imadraude/live-translate-android/releases/latest) (signing certificate SHA-256: `7931e89e060baf03ee31ea39765dadf4778a4063b3786f5f7f467d1467960316`).
 
-Коли в черзі озвучки закінчився звук, застосунок витримує коротку паузу між фрагментами й за 500 мс повертає початковий рівень оригіналу. На паузі та після зупинки ефект знімається. При зміні аудіосесії новий потік може спочатку звучати на повній гучності.
+## First-Time Setup
 
-Для пошуку сесій потрібен одноразовий дозвіл Android DUMP. Це широкий доступ до системної діагностики. Live Translate читає локально вивід dumpsys media.audio_flinger під час пошуку джерела й роботи мікшера. Застосунок перевіряє активні медіапотоки за UID, не зберігає вивід і не передає його в Gemini. Реалізацію розраховано на формат таблиці Android 17. Деякі аудіовиходи або плеєри можуть відхиляти ефект DynamicsProcessing. Можливий конфлікт зі стороннім еквалайзером.
+1. **Add your Gemini API key:** Tap **+ Key** and paste a personal key from [Google AI Studio](https://aistudio.google.com/apikey).
+2. **Grant `DUMP` once** (used locally to identify the active media player and attach volume ducking):
+   - Via **Shizuku / Termux** (you can copy the exact command inside the app):
+     ```sh
+     rish -c 'pm grant ua.livetranslate.app android.permission.DUMP'
+     ```
+   - Or via **ADB** from a computer:
+     ```sh
+     adb shell pm grant ua.livetranslate.app android.permission.DUMP
+     ```
+   - To revoke it at any time:
+     ```sh
+     rish -c 'pm revoke ua.livetranslate.app android.permission.DUMP'
+     ```
+3. **Allow display over video:** Tap **Allow display over video** to show floating subtitles and the quick-pause bubble on top of other apps.
+4. **Start translating:** Pause other background players, tap **Start translating**, confirm Android's capture prompt, and press play in your video app.
 
-Після перевстановлення за потреби надайте дозвіл у Termux через Shizuku командою
+## How Player Detection & Ducking Work
+
+Android's media-capture dialog does not tell third-party apps which player you selected. Live Translate reads `dumpsys media.audio_flinger` locally (triggered by Android's `AudioPlaybackCallback`) to detect the single active media app in your current profile and attach `DynamicsProcessing` to its audio sessions.
+
+- If multiple players are playing at once, Live Translate waits until only one stays active.
+- The detected app name appears in the app and notification before audio starts streaming to Gemini.
+- Once locked in, the player stays fixed for the session — stop and start again to switch apps.
+- Some protected players or audio outputs may block `AudioPlaybackCapture` or `DynamicsProcessing`. See [Android's AV capture docs](https://developer.android.com/media/platform/av-capture) for platform limits.
+
+## Privacy & Security
+
+See [PRIVACY.md](PRIVACY.md) for full details. In short:
+
+- Audio streams directly from your device to Google's Gemini API using your own API key.
+- Neither audio nor transcripts are written to disk.
+- Your API key is encrypted with AES-256-GCM in Android Keystore, and cloud backup / device transfer are explicitly disabled.
+- `dumpsys` output is parsed in memory only and never logged, saved, or sent anywhere.
+
+## Building & Development
+
+Requirements: **JDK 21**, **Android SDK 36**, **Build-Tools 36.0.0**.
 
 ```sh
-rish -c 'pm grant ua.livetranslate.app android.permission.DUMP'
+./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 ```
 
-Для відкликання зупиніть переклад і виконайте
+- Architecture overview: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- Cloud dev environment & CI details: [`docs/CLOUD_SETUP.md`](docs/CLOUD_SETUP.md)
+- Pushing a version tag matching `versionName` (e.g. `v1.3`) automatically runs tests, lint, R8 release build, verifies the signing certificate SHA-256, and publishes `LiveTranslate.apk` + `LiveTranslate.apk.sha256` to GitHub Releases.
 
-```sh
-rish -c 'pm revoke ua.livetranslate.app android.permission.DUMP'
-```
+## License
 
-Без DUMP автоматичний пошук і запуск перекладу недоступні. Під час приглушення застосунок підсилює слабкі фрагменти вхідного сигналу перед відправленням у Gemini з обмеженням за піковим рівнем.
-
-## Обмеження й приватність
-
-Застосунок фільтрує звук за Android UID. У браузері це можуть бути всі вкладки. Застосунки зі спільним UID можуть потрапити в один потік. Інший профіль, телефонні дзвінки й захищені плеєри можуть бути недоступні. Якщо є тільки повідомлення про тишу, перевірте джерело та інше відкрите відео. Деякі застосунки приховують накладання. Докладніше в [документації Android](https://developer.android.com/media/platform/av-capture).
-
-Звук іде напряму до Google. Перед запуском перевірте умови обробки даних і квоти свого проєкту. Уникайте передавання конфіденційного аудіо. Аудіо й історія перекладів не записуються на диск. Ключ шифрується за допомогою Android Keystore. Видалити його можна через **Ключ → Видалити збережений ключ**.
-
-## Збірка
-
-Потрібні JDK 17 або 21, SDK Android 36 і Build Tools 36. Шлях до SDK задайте через ANDROID_HOME або sdk.dir у local.properties. Для Termux потрібен нативний aapt2 у параметрі android.aapt2FromMavenOverride в ~/.gradle/gradle.properties.
-
-```sh
-sh gradlew testDebugUnitTest assembleDebug
-sh gradlew assembleRelease
-sh sign-release.sh
-```
-
-Скрипт підпису автоматично шукає `apksigner` у `PATH`, `ANDROID_HOME` або `local.properties` і використовує локальні файли `~/.android/live-translate/signing.p12` та `~/.android/live-translate/pass` (або змінні середовища в CI). Збережіть їх для оновлень. Вони відсутні в репозиторії. На іншому комп’ютері для тестування вистачить `assembleDebug`, а підписаний релізний APK автоматично збирається у GitHub Actions. Android не встановлює APK з іншим підписом поверх наявної версії.
-
-## Розробка на хмарному ПК та CI
-
-- **Швидкий старт на хмарній VM / Codespaces:** [docs/CLOUD_SETUP.md](docs/CLOUD_SETUP.md) (є `.devcontainer/devcontainer.json` та `./scripts/bootstrap-cloud.sh`).
-- **Архітектура та потоки даних:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-- **Інструкція для AI-агентів та розробників:** [AGENTS.md](AGENTS.md).
-- **CI та автопідпис релізів:** `.github/workflows/android-apk.yml` проганяє юніт-тести, збирає debug і підписаний release APK (через GitHub Actions Secrets), а при пуші тегу `v<versionName>` автоматично публікує GitHub Release.
-- **Встановлення релізу на телефон (Termux + Shizuku або ADB):** `./scripts/install-on-phone.sh --release`.
-
-## Перевірка на телефоні
-
-Відтворіть відео з відомою англомовною фразою. Виміряйте час від початку фрази до перших субтитрів та озвучки. Перевірте кожен режим окремо, поворот екрана, гарнітуру Bluetooth, зупинку через системний індикатор, тишу понад хвилину та коротке відключення мережі. Для перевірки оновлення сесії залиште відео з мовленням на понад 60 хвилин з урахуванням квоти. Перевірте, що після зупинки зникли індикатор захоплення, сповіщення та плаваючі елементи.
+[MIT](LICENSE)

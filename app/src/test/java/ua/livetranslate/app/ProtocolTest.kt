@@ -1,21 +1,21 @@
 package ua.livetranslate.app
 
-import com.google.gson.JsonParser
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.Base64
 
 class ProtocolTest {
     @Test fun translationSetup() {
-        val setup = JsonParser.parseString(Protocol.setup(Options())).asJsonObject["setup"].asJsonObject
-        assertEquals("models/gemini-4-live-translate", setup["model"].asString)
+        val setup = JSONObject(Protocol.setup(Options())).getJSONObject("setup")
+        assertEquals("models/gemini-4-live-translate", setup.getString("model"))
         assertTrue(setup.has("outputAudioTranscription"))
-        val gen = setup["generationConfig"].asJsonObject
-        assertEquals("AUDIO", gen["responseModalities"].asJsonArray[0].asString)
+        val gen = setup.getJSONObject("generationConfig")
+        assertEquals("AUDIO", gen.getJSONArray("responseModalities").getString(0))
         assertFalse(gen.has("speechConfig"))
-        val config = gen["translationConfig"].asJsonObject
-        assertEquals("uk", config["targetLanguageCode"].asString)
-        assertFalse(config["echoTargetLanguage"].asBoolean)
+        val config = gen.getJSONObject("translationConfig")
+        assertEquals("uk", config.getString("targetLanguageCode"))
+        assertFalse(config.getBoolean("echoTargetLanguage"))
     }
 
     @Test fun options() {
@@ -27,24 +27,52 @@ class ProtocolTest {
 
     @Test fun pcmRoundTrip() {
         val frame = ByteArray(3200) { it.toByte() }
-        val audio = JsonParser.parseString(Protocol.packet(frame)).asJsonObject["realtimeInput"].asJsonObject["audio"].asJsonObject
-        assertEquals("audio/pcm;rate=16000", audio["mimeType"].asString)
-        assertArrayEquals(frame, Base64.getDecoder().decode(audio["data"].asString))
+        val audio = JSONObject(Protocol.packet(frame))
+            .getJSONObject("realtimeInput").getJSONObject("audio")
+        assertEquals("audio/pcm;rate=16000", audio.getString("mimeType"))
+        assertArrayEquals(frame, Base64.getDecoder().decode(audio.getString("data")))
     }
 
     @Test fun incoming() {
         val reply = Protocol.parse("""{"serverContent":{"outputTranscription":{"text":"Привіт"},"modelTurn":{"parts":[
             {"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"AAEC"}},{"text":"ignored"}]},"turnComplete":true}}""")
         assertEquals("Привіт", reply.text)
-        assertArrayEquals(byteArrayOf(0,1,2), reply.audio.single())
+        assertArrayEquals(byteArrayOf(0, 1, 2), reply.audio.single())
         assertTrue(reply.end)
     }
 
     @Test fun signals() {
         assertTrue(Protocol.parse("""{"setupComplete":{}}""").ready)
-        assertTrue(Protocol.parse("""{"goAway":{"timeLeft":"45s"}}""").goAway)
+        val goAway = Protocol.parse("""{"goAway":{"timeLeft":"45s"}}""")
+        assertTrue(goAway.goAway)
+        assertEquals(45_000L, goAway.goAwayMs)
+        assertEquals(12_500L, Protocol.parse("""{"goAway":{"timeLeft":"12.5s"}}""").goAwayMs)
         assertTrue(Protocol.parse("""{"serverContent":{"interrupted":true}}""").interrupt)
         assertEquals(429, Protocol.parse("""{"error":{"code":429}}""").error)
+    }
+
+    @Test fun nullFieldsAndTinyZeroPcmIgnored() {
+        val zeroFourBytes = Base64.getEncoder().encodeToString(ByteArray(4))
+        val realAudio = Base64.getEncoder().encodeToString(byteArrayOf(1, 0, 2, 0))
+        val reply = Protocol.parse("""{"serverContent":{
+            "outputTranscription":{"text":null},
+            "modelTurn":{"parts":[
+                {"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"$zeroFourBytes"}},
+                {"inlineData":{"mimeType":"audio/pcm;rate=24000","data":null}},
+                {"inlineData":{"mimeType":"audio/pcm;rate=24000","data":"$realAudio"}}
+            ]}
+        },"error":null,"goAway":null}""")
+        assertNull(reply.text)
+        assertNull(reply.error)
+        assertFalse(reply.goAway)
+        assertEquals(1, reply.audio.size)
+        assertArrayEquals(byteArrayOf(1, 0, 2, 0), reply.audio.single())
+    }
+
+    @Test fun captionWordBoundaryTrimming() {
+        assertEquals("hello world", trimCaption("hello world", 320))
+        val trimmed = trimCaption("prefix word1 word2 word3", 14)
+        assertEquals("word2 word3", trimmed)
     }
 
     @Test fun silenceAndWake() {

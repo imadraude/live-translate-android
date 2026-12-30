@@ -9,6 +9,7 @@ object Sessions {
     private val row = Regex(
         """^\s*(?:[-+*A-Za-z_][^ ]*\s+){0,2}\d+\s+(yes|no)\s+\d+\s*/\s*(\d+)\s+(\d+)\s+\d+\s+\S+\s+0x\S+\s+\S+\s+\S+\s+\d+\s+(\d+)\s+(\S+)\s+"""
     )
+    private val mediaUsages = setOf("0", "1", "e", "14")
 
     fun active(lines: Sequence<String>, uid: Int): Set<Int> {
         return byOwner(lines)[uid].orEmpty()
@@ -33,7 +34,7 @@ object Sessions {
             if (session <= 0) continue
             val uid = fields[2].toIntOrNull() ?: continue
             owners[session] = if (owners.getOrDefault(session, uid) == uid) uid else -1
-            if (fields[1] == "yes" && fields[4] == "3" && fields[5] in listOf("0", "1", "e", "14"))
+            if (fields[1] == "yes" && fields[4] == "3" && fields[5] in mediaUsages)
                 playing.add(session)
         }
         return playing.filter { owners.getValue(it) >= 0 }
@@ -71,22 +72,37 @@ class Fade {
 class InputLevel {
     private var gain = 1f
     fun adjust(pcm: ByteArray, level: Float) {
-        if (level >= 1f) {
+        if (level >= 1f || pcm.size < 2) {
             gain = 1f
             return
         }
-        fun sample(i: Int) = (pcm[i].toInt() and 255) or (pcm[i + 1].toInt() shl 8)
+        val samples = pcm.size / 2
         var peak = 0
-        for (i in pcm.indices step 2) peak = maxOf(peak, abs(sample(i)))
-        if (peak < 24) return
-        val target = min(1f / level.coerceAtLeast(.08f), (9000f / peak).coerceAtLeast(1f))
+        var power = 0L
+        var i = 0
+        while (i + 1 < pcm.size) {
+            val s = (pcm[i].toInt() and 255) or (pcm[i + 1].toInt() shl 8)
+            val a = abs(s)
+            if (a > peak) peak = a
+            power += s.toLong() * s
+            i += 2
+        }
+        val floorRms = maxOf(10L, (100f * level).toLong())
+        if (peak < 32 || power < floorRms * floorRms * samples) {
+            gain = maxOf(1f, gain - 2f)
+            return
+        }
+        val target = min(1f / level.coerceAtLeast(.05f), (9000f / peak).coerceAtLeast(1f))
         val next = min(target, gain + 3f)
         val first = min(gain, 32000f / peak)
-        for (i in pcm.indices step 2) {
+        i = 0
+        while (i + 1 < pcm.size) {
+            val s = (pcm[i].toInt() and 255) or (pcm[i + 1].toInt() shl 8)
             val scale = first + (next - first) * min(1f, i / 320f)
-            val v = (sample(i) * scale).toInt().coerceIn(-32768, 32767)
+            val v = (s * scale).toInt().coerceIn(-32768, 32767)
             pcm[i] = v.toByte()
             pcm[i + 1] = (v shr 8).toByte()
+            i += 2
         }
         gain = next
     }

@@ -1,9 +1,17 @@
 package ua.livetranslate.app
 
+import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.DynamicsProcessing
 import android.os.SystemClock
+import android.util.Log
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.update
+import java.util.concurrent.TimeUnit
+
+private const val MIXER_TAG = "LiveTranslate.Mixer"
 
 fun scanAudio(uid: Int): Set<Int> = playingSessions()[uid].orEmpty()
 
@@ -15,9 +23,14 @@ fun playingSessions(): Map<Int, Set<Int>> {
         val ids = proc.inputStream.bufferedReader().useLines { lines ->
             Sessions.byOwner(lines.onEach { if ("Client(pid/uid)" in it) table = true })
         }
-        check(proc.waitFor() == 0 && table)
+        val exited = proc.waitFor(3, TimeUnit.SECONDS)
+        check(exited && proc.exitValue() == 0 && table) {
+            "dumpsys failed: exited=$exited, table=$table"
+        }
         return ids
-    } finally { proc.destroy() }
+    } finally {
+        proc.destroyForcibly()
+    }
 }
 
 class SessionGain(session: Int) : AutoCloseable {
@@ -40,8 +53,8 @@ class SessionGain(session: Int) : AutoCloseable {
     }
 
     fun applyLevel(level: Float) {
-        check(effect.hasControl() && effect.enabled)
         if (level != last) {
+            check(effect.hasControl() && effect.enabled)
             effect.setInputGainAllChannelsTo(decibels(level))
             last = level
         }
@@ -62,74 +75,136 @@ class SourceMixer(scope: CoroutineScope, private val uid: Int, private val app: 
     @Volatile private var until = 0L
     @Volatile private var level = 1f
     private val input = InputLevel()
-    private val effects = mutableMapOf<Int, SessionGain>()
     private val fade = Fade()
     private val mixerJob = SupervisorJob(scope.coroutineContext.job)
     private val worker = CoroutineScope(mixerJob + Dispatchers.IO)
     @Volatile private var active: Set<Int>? = emptySet()
+    private val scanTrigger = Channel<Unit>(Channel.CONFLATED)
+    private val mixerWake = Channel<Unit>(Channel.CONFLATED)
 
     private fun enabled(o: Options) = o.sourceLevel(true) < 1f
 
     init {
-        worker.launch {
-            while (isActive) {
-                active = if (enabled(app.options.value)) runCatching { scanAudio(uid) }.getOrNull()
-                    else emptySet()
-                delay(1200)
+        val audioManager = app.getSystemService(AudioManager::class.java)
+        val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
+            override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+                scanTrigger.trySend(Unit)
             }
         }
+
         worker.launch {
+            audioManager?.registerAudioPlaybackCallback(playbackCallback, null)
+            try {
+                while (isActive) {
+                    val next = if (enabled(app.options.value)) {
+                        runCatching { scanAudio(uid) }
+                            .onFailure { Log.w(MIXER_TAG, "scanAudio failed", it) }
+                            .getOrNull()
+                    } else emptySet()
+                    if (next != active) {
+                        active = next
+                        mixerWake.trySend(Unit)
+                    }
+                    // Реагуємо миттєво на зміну відтворення; рідкий fallback раз на 12 с.
+                    if (withTimeoutOrNull(12_000L) { scanTrigger.receive() } != null) {
+                        delay(250)
+                        while (scanTrigger.tryReceive().isSuccess) Unit
+                    }
+                }
+            } finally {
+                audioManager?.unregisterAudioPlaybackCallback(playbackCallback)
+            }
+        }
+
+        worker.launch {
+            app.options.collect {
+                scanTrigger.trySend(Unit)
+                mixerWake.trySend(Unit)
+            }
+        }
+
+        worker.launch {
+            val effects = mutableMapOf<Int, SessionGain>()
             var previous = ""
             var nextRetry = 0L
-            while (isActive) {
-                val now = SystemClock.elapsedRealtime()
-                val o = app.options.value
-                val ids = active
-                val wanted = if (enabled(o)) ids.orEmpty() else emptySet()
-                val target = o.sourceLevel(now < until)
-                val gain = fade.step(target, now)
-                synchronized(effects) {
-                    if (!mixerJob.isActive) return@launch
+            var attempted = false
+            try {
+                while (isActive) {
+                    val now = SystemClock.elapsedRealtime()
+                    val o = app.options.value
+                    val ids = active
+                    val wanted = if (enabled(o)) ids.orEmpty() else emptySet()
+                    val talking = now < until
+                    val target = o.sourceLevel(talking)
+                    val gain = fade.step(target, now)
+
                     for (id in effects.keys - wanted) effects.remove(id)?.close()
+                    if (wanted.isEmpty()) attempted = false
                     if (now >= nextRetry && !effects.keys.containsAll(wanted)) {
                         for (id in wanted - effects.keys) {
-                            runCatching { SessionGain(id) }.onSuccess { effects[id] = it }
+                            attempted = true
+                            runCatching { SessionGain(id) }
+                                .onSuccess { effects[id] = it }
+                                .onFailure { Log.w(MIXER_TAG, "DynamicsProcessing attach failed for session $id", it) }
                         }
-                        nextRetry = now + 1500
+                        nextRetry = now + 2000L
                     }
                     for (id in effects.keys.toList()) {
                         runCatching { effects[id]?.applyLevel(gain) }
-                            .onFailure { effects.remove(id)?.close() }
+                            .onFailure {
+                                Log.w(MIXER_TAG, "applyLevel failed for session $id", it)
+                                effects.remove(id)?.close()
+                            }
                     }
                     level = if (effects.isEmpty()) 1f else gain
-                }
-                val note = when {
-                    !enabled(o) -> ""
-                    ids == null -> "Немає доступу до аудіосесій. Перевірте дозвіл DUMP."
-                    wanted.isEmpty() -> "Очікую на звук вибраного застосунку"
-                    level == 1f && target < 1f && effects.isEmpty() -> "Цей плеєр не підтримує приглушення"
-                    else -> "Оригінал · ${(target * 100 + .5f).toInt()}%"
-                }
-                if (note != previous) {
-                    withContext(Dispatchers.Main) {
-                        app.status.value = app.status.value.copy(mixer = note)
+
+                    val note = when {
+                        !enabled(o) -> ""
+                        ids == null -> app.getString(R.string.mixer_no_dump)
+                        wanted.isEmpty() -> app.getString(R.string.mixer_waiting)
+                        level == 1f && target < 1f && effects.isEmpty() && attempted -> app.getString(R.string.mixer_unsupported)
+                        else -> app.getString(R.string.mixer_level, (target * 100 + .5f).toInt())
                     }
-                    previous = note
+                    if (note != previous) {
+                        app.status.update { if (it.active && mixerJob.isActive) it.copy(mixer = note) else it }
+                        previous = note
+                    }
+
+                    val sleepMs = when {
+                        gain != target -> 20L
+                        talking -> (until - now).coerceAtLeast(1L)
+                        wanted.isNotEmpty() && !effects.keys.containsAll(wanted) -> (nextRetry - now).coerceAtLeast(50L)
+                        else -> -1L
+                    }
+                    if (sleepMs < 0L) {
+                        mixerWake.receive()
+                    } else if (sleepMs <= 20L) {
+                        delay(sleepMs)
+                    } else {
+                        withTimeoutOrNull(sleepMs) { mixerWake.receive() }
+                    }
                 }
-                delay(if (gain == target) 55 else 20)
+            } finally {
+                effects.values.forEach { it.close() }
+                effects.clear()
+                level = 1f
             }
         }
     }
 
-    fun voice(bufferedMs: Long) { until = SystemClock.elapsedRealtime() + bufferedMs + 160 }
-    fun reset() { until = 0 }
+    fun voice(bufferedMs: Long) {
+        until = SystemClock.elapsedRealtime() + bufferedMs + 160
+        mixerWake.trySend(Unit)
+    }
+
+    fun reset() {
+        until = 0
+        mixerWake.trySend(Unit)
+    }
+
     fun prepare(pcm: ByteArray) { input.adjust(pcm, level) }
 
     fun close() {
         mixerJob.cancel()
-        synchronized(effects) {
-            effects.values.forEach { it.close() }
-            effects.clear()
-        }
     }
 }
