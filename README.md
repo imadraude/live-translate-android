@@ -63,7 +63,15 @@ sh gradlew assembleRelease
 sh sign-release.sh
 ```
 
-Скрипт підпису використовує apksigner з PATH і локальні файли `~/.android/live-translate/signing.p12` та `~/.android/live-translate/pass`. Збережіть їх для оновлень. Вони відсутні в архіві коду. На іншому комп’ютері для тестування вистачить assembleDebug. Android не встановлює APK з іншим підписом поверх наявної версії.
+Скрипт підпису автоматично шукає `apksigner` у `PATH`, `ANDROID_HOME` або `local.properties` і використовує локальні файли `~/.android/live-translate/signing.p12` та `~/.android/live-translate/pass` (або змінні середовища в CI). Збережіть їх для оновлень. Вони відсутні в репозиторії. На іншому комп’ютері для тестування вистачить `assembleDebug`, а підписаний релізний APK автоматично збирається у GitHub Actions. Android не встановлює APK з іншим підписом поверх наявної версії.
+
+## Розробка на хмарному ПК та CI
+
+- **Швидкий старт на хмарній VM / Codespaces:** [docs/CLOUD_SETUP.md](docs/CLOUD_SETUP.md) (є `.devcontainer/devcontainer.json` та `./scripts/bootstrap-cloud.sh`).
+- **Архітектура та потоки даних:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Інструкція для AI-агентів та розробників:** [AGENTS.md](AGENTS.md).
+- **CI та автопідпис релізів:** `.github/workflows/android-apk.yml` проганяє юніт-тести, збирає debug і підписаний release APK (через GitHub Actions Secrets), а при пуші тегу `v<versionName>` автоматично публікує GitHub Release.
+- **Встановлення релізу на телефон (Termux + Shizuku або ADB):** `./scripts/install-on-phone.sh --release`.
 
 ## Перевірка на телефоні
 
