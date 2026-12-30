@@ -54,7 +54,7 @@
 
     <string name="section_audio">Audio &amp; ducking</string>
     <string name="section_overlay">Subtitles &amp; controls</string>
-    <string name="section_advanced">Voice &amp; model</string>
+    <string name="section_advanced">Voice, model &amp; instructions</string>
 
     <string name="label_translate_to">Translate into</string>
     <string name="label_dubbing">Voice dubbing</string>
@@ -69,6 +69,8 @@
     <string name="label_voice">Voice</string>
     <string name="label_voice_match">Match speaker</string>
     <string name="label_model">Model</string>
+    <string name="label_instructions">Instructions</string>
+    <string name="label_instructions_default">None (default)</string>
     <string name="subtitle_preview_sample">Live subtitles will look like this.</string>
 
     <string name="dump_card_title">One-time setup: DUMP permission</string>
@@ -78,6 +80,17 @@
     <string name="dialog_language_title">Target language</string>
     <string name="dialog_voice_title">Voice</string>
     <string name="dialog_model_title">Model</string>
+    <string name="dialog_instructions_title">Translation instructions</string>
+    <string name="dialog_instructions_description">Optional guidance sent when a session starts: tone, formal/informal address, or terms and brand names to keep untranslated.</string>
+    <string name="dialog_instructions_label">Glossary or style hint</string>
+    <string name="dialog_instructions_counter">%1$d/%2$d</string>
+    <string name="dialog_instructions_clear">Clear</string>
+    <string name="preset_casual_label">Casual</string>
+    <string name="preset_formal_label">Formal</string>
+    <string name="preset_tech_label">Keep tech terms</string>
+    <string name="preset_casual_text">Use a natural conversational tone and informal singular address.</string>
+    <string name="preset_formal_text">Use a polite, formal tone and formal address appropriate for a presentation or lecture.</string>
+    <string name="preset_tech_text">Keep software, brand, product, and technical terms in their original English form where natural.</string>
 
     <string name="toast_stop_first">Stop the current session first</string>
     <string name="toast_keep_one_output">Keep dubbing or subtitles on, or pause the session</string>

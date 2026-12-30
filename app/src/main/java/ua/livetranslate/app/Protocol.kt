@@ -11,9 +11,12 @@ val languageCodes = listOf(
 )
 val voices = listOf("", "Kore", "Puck", "Aoede", "Charon", "Fenrir", "Zephyr", "Leda", "Orus")
 
+const val MAX_INSTRUCTION_CHARS = 500
+
 data class Options(
     val language: String = "uk",
     val model: String = models.first(), val voice: String = "",
+    val instruction: String = "",
     val spoken: Boolean = true, val captions: Boolean = true, val bubble: Boolean = true,
     val volume: Float = 1f, val font: Float = 19f, val opacity: Float = .78f,
     val original: Float = .20f, val duck: Boolean = true, val underVoice: Float = .08f
@@ -35,6 +38,13 @@ object Protocol {
         }
         val setup = JSONObject().apply {
             put("model", "models/" + o.model)
+            val hint = o.instruction.trim().take(MAX_INSTRUCTION_CHARS)
+            if (hint.isNotEmpty()) {
+                put(
+                    "systemInstruction",
+                    JSONObject().put("parts", JSONArray().put(JSONObject().put("text", hint)))
+                )
+            }
             put("outputAudioTranscription", JSONObject())
             put("generationConfig", generation)
         }
@@ -108,13 +118,29 @@ object Protocol {
     }
 }
 
-// Один блок — 100 мс PCM16 LE. У режимі очікування тримаємо останню секунду.
-class SilenceGate {
+// Один блок — 100 мс PCM16 LE. У режимі очікування тримаємо короткий pre-roll (300 мс).
+class SilenceGate(
+    private val endFrames: Int = END_FRAMES,
+    private val closeFrames: Int = CLOSE_FRAMES,
+    private val preRollFrames: Int = PRE_ROLL_FRAMES
+) {
+    companion object {
+        const val END_FRAMES = 150
+        const val CLOSE_FRAMES = 950
+        const val PRE_ROLL_FRAMES = 3
+    }
+
     enum class Action { SEND, SKIP, END, CLOSE, WAKE }
     private var quiet = 0
     val history = ArrayDeque<ByteArray>()
+    var lastSilent: Boolean = true
+        private set
+
     fun accept(frame: ByteArray): Action {
-        if (frame.size < 2) return Action.SKIP
+        if (frame.size < 2) {
+            lastSilent = true
+            return Action.SKIP
+        }
         var power = 0L
         var i = 0
         while (i + 1 < frame.size) {
@@ -123,18 +149,21 @@ class SilenceGate {
             i += 2
         }
         val silent = power < 130L * 130 * (frame.size / 2)
+        lastSilent = silent
         if (!silent) {
-            val wake = quiet >= 150
+            val wake = quiet >= endFrames
             quiet = 0
             return if (wake) Action.WAKE else Action.SEND
         }
         quiet++
-        if (quiet < 150) return Action.SEND
-        if (history.size == 10) history.removeFirst()
-        history.addLast(frame)
+        if (quiet < endFrames) return Action.SEND
+        if (preRollFrames > 0) {
+            if (history.size == preRollFrames) history.removeFirst()
+            history.addLast(frame)
+        }
         return when (quiet) {
-            150 -> Action.END
-            600 -> Action.CLOSE
+            endFrames -> Action.END
+            closeFrames -> Action.CLOSE
             else -> Action.SKIP
         }
     }

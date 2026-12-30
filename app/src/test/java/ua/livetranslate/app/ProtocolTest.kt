@@ -23,6 +23,30 @@ class ProtocolTest {
         assertTrue(setup.contains("gemini-3.5-live-translate-preview"))
         assertTrue(setup.contains(""""voiceName":"Kore""""))
         assertTrue(setup.contains(""""targetLanguageCode":"pl""""))
+        assertFalse(JSONObject(setup).getJSONObject("setup").has("systemInstruction"))
+    }
+
+    @Test fun systemInstructionIncludedTrimmedAndCapped() {
+        val blank = JSONObject(Protocol.setup(Options(instruction = "   \n  "))).getJSONObject("setup")
+        assertFalse(blank.has("systemInstruction"))
+
+        val hint = "  Keep Cloud Run untranslated.  "
+        val setup = JSONObject(Protocol.setup(Options(instruction = hint))).getJSONObject("setup")
+        val text = setup.getJSONObject("systemInstruction")
+            .getJSONArray("parts").getJSONObject(0).getString("text")
+        assertEquals("Keep Cloud Run untranslated.", text)
+
+        val longHint = "a".repeat(MAX_INSTRUCTION_CHARS + 120)
+        val capped = JSONObject(Protocol.setup(Options(instruction = longHint))).getJSONObject("setup")
+            .getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0).getString("text")
+        assertEquals(MAX_INSTRUCTION_CHARS, capped.length)
+    }
+
+    @Test fun captionClearDelayFollowsAudioBuffer() {
+        assertEquals(5500L, captionClearDelayMs(0L))
+        assertEquals(5500L, captionClearDelayMs(-100L))
+        assertEquals(5500L, captionClearDelayMs(2000L))
+        assertEquals(6200L, captionClearDelayMs(4200L))
     }
 
     @Test fun pcmRoundTrip() {
@@ -79,13 +103,20 @@ class ProtocolTest {
         val gate = SilenceGate()
         val quiet = ByteArray(3200)
         val loud = ByteArray(3200) { if (it % 2 == 1) -30 else 0 }
-        repeat(149) { assertEquals(SilenceGate.Action.SEND, gate.accept(quiet)) }
+        repeat(SilenceGate.END_FRAMES - 1) {
+            assertEquals(SilenceGate.Action.SEND, gate.accept(quiet))
+            assertTrue(gate.lastSilent)
+        }
         assertEquals(SilenceGate.Action.END, gate.accept(quiet))
-        repeat(449) { assertEquals(SilenceGate.Action.SKIP, gate.accept(quiet)) }
+        repeat(SilenceGate.CLOSE_FRAMES - SilenceGate.END_FRAMES - 1) {
+            assertEquals(SilenceGate.Action.SKIP, gate.accept(quiet))
+        }
         assertEquals(SilenceGate.Action.CLOSE, gate.accept(quiet))
         repeat(100) { assertEquals(SilenceGate.Action.SKIP, gate.accept(quiet)) }
-        assertEquals(10, gate.history.size)
+        assertEquals(SilenceGate.PRE_ROLL_FRAMES, gate.history.size)
         assertEquals(SilenceGate.Action.WAKE, gate.accept(loud))
+        assertFalse(gate.lastSilent)
         assertEquals(SilenceGate.Action.SEND, gate.accept(quiet))
+        assertTrue(gate.lastSilent)
     }
 }

@@ -78,6 +78,7 @@ private const val MODAL_KEY = "key"
 private const val MODAL_LANG = "lang"
 private const val MODAL_VOICE = "voice"
 private const val MODAL_MODEL = "model"
+private const val MODAL_INSTRUCTION = "instruction"
 private const val SHIZUKU_CMD = "rish -c 'pm grant ua.livetranslate.app android.permission.DUMP'"
 private const val ADB_CMD = "adb shell pm grant ua.livetranslate.app android.permission.DUMP"
 
@@ -344,6 +345,11 @@ class MainActivity : ComponentActivity() {
                                     value = o.model,
                                     click = { pick(MODAL_MODEL) }
                                 )
+                                Item(
+                                    title = stringResource(R.string.label_instructions),
+                                    value = o.instruction.trim().ifEmpty { stringResource(R.string.label_instructions_default) },
+                                    click = { pick(MODAL_INSTRUCTION) }
+                                )
                             }
                         }
                     }
@@ -417,6 +423,14 @@ class MainActivity : ComponentActivity() {
                 selected = o.model,
                 onDismiss = { modal = "" },
                 onSelect = { m -> app.update(o.copy(model = m)); modal = "" }
+            )
+            MODAL_INSTRUCTION -> InstructionDialog(
+                initial = o.instruction,
+                onDismiss = { modal = "" },
+                onSave = { text ->
+                    app.update(o.copy(instruction = text.trim().take(MAX_INSTRUCTION_CHARS)))
+                    modal = ""
+                }
             )
         }
     }
@@ -772,6 +786,65 @@ private fun KeyDialog(hasKey: Boolean, dismiss: () -> Unit, save: (String) -> Un
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.action_cancel)) } },
         confirmButton = {
             Button(onClick = { save(key) }, enabled = key.isNotBlank()) {
+                Text(stringResource(R.string.action_save))
+            }
+        }
+    )
+}
+
+@Composable
+private fun InstructionDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    val casualLabel = stringResource(R.string.preset_casual_label)
+    val casualText = stringResource(R.string.preset_casual_text)
+    val formalLabel = stringResource(R.string.preset_formal_label)
+    val formalText = stringResource(R.string.preset_formal_text)
+    val techLabel = stringResource(R.string.preset_tech_label)
+    val techText = stringResource(R.string.preset_tech_text)
+    val presets = listOf(casualLabel to casualText, formalLabel to formalText, techLabel to techText)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialog_instructions_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.dialog_instructions_description),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    presets.forEach { (label, value) ->
+                        AssistChip(
+                            onClick = { text = value.take(MAX_INSTRUCTION_CHARS) },
+                            label = { Text(label, fontSize = 12.sp) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(MAX_INSTRUCTION_CHARS) },
+                    label = { Text(stringResource(R.string.dialog_instructions_label)) },
+                    minLines = 2,
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth(),
+                    supportingText = {
+                        Text(stringResource(R.string.dialog_instructions_counter, text.length, MAX_INSTRUCTION_CHARS))
+                    }
+                )
+                if (text.isNotEmpty()) {
+                    TextButton(onClick = { text = "" }, contentPadding = PaddingValues(0.dp)) {
+                        Text(stringResource(R.string.dialog_instructions_clear), color = coral)
+                    }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        confirmButton = {
+            Button(onClick = { onSave(text) }) {
                 Text(stringResource(R.string.action_save))
             }
         }

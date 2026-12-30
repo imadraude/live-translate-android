@@ -54,7 +54,7 @@
 
     <string name="section_audio">Звук і приглушення</string>
     <string name="section_overlay">Субтитри й керування</string>
-    <string name="section_advanced">Голос і модель</string>
+    <string name="section_advanced">Голос, модель і стиль</string>
 
     <string name="label_translate_to">Перекладати на</string>
     <string name="label_dubbing">Озвучка</string>
@@ -69,6 +69,8 @@
     <string name="label_voice">Голос</string>
     <string name="label_voice_match">Як в оригіналі</string>
     <string name="label_model">Модель</string>
+    <string name="label_instructions">Інструкції перекладу</string>
+    <string name="label_instructions_default">Без інструкцій</string>
     <string name="subtitle_preview_sample">Ось так виглядатимуть живі субтитри.</string>
 
     <string name="dump_card_title">Одноразове налаштування: дозвіл DUMP</string>
@@ -78,6 +80,17 @@
     <string name="dialog_language_title">Мова перекладу</string>
     <string name="dialog_voice_title">Голос</string>
     <string name="dialog_model_title">Модель</string>
+    <string name="dialog_instructions_title">Інструкції перекладу</string>
+    <string name="dialog_instructions_description">Необов’язкові підказки на старті сеансу: стиль, звертання на «ти» або «ви», терміни й назви брендів, які не треба перекладати.</string>
+    <string name="dialog_instructions_label">Глосарій або стиль</string>
+    <string name="dialog_instructions_counter">%1$d/%2$d</string>
+    <string name="dialog_instructions_clear">Очистити</string>
+    <string name="preset_casual_label">Розмовний</string>
+    <string name="preset_formal_label">Формальний</string>
+    <string name="preset_tech_label">IT-терміни</string>
+    <string name="preset_casual_text">Use a natural conversational tone and informal singular address.</string>
+    <string name="preset_formal_text">Use a polite, formal tone and formal address appropriate for a presentation or lecture.</string>
+    <string name="preset_tech_text">Keep software, brand, product, and technical terms in their original English form where natural.</string>
 
     <string name="toast_stop_first">Спершу зупиніть поточний сеанс</string>
     <string name="toast_keep_one_output">Залиште озвучку або субтитри, або поставте сеанс на паузу</string>

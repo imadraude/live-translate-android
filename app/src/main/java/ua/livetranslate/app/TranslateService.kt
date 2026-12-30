@@ -38,6 +38,12 @@ internal fun trimCaption(text: String, maxChars: Int = 320): String {
     return if (space in 1..40) tail.substring(space + 1) else tail
 }
 
+internal fun captionClearDelayMs(
+    audioRemainingMs: Long,
+    minMs: Long = 5500L,
+    tailMs: Long = 2000L
+): Long = maxOf(minMs, audioRemainingMs.coerceAtLeast(0L) + tailMs)
+
 class TranslateTile : TileService() {
     override fun onStartListening() {
         val s = app.status.value
@@ -225,8 +231,36 @@ class TranslateService : Service() {
         app.status.value = Status(true, sourceLabel = source?.label.orEmpty())
         show(getString(if (source == null) R.string.status_waiting_source else R.string.status_preparing))
         syncTile()
+        var pendingLiveStatus: String? = null
         reader = scope.launch {
             previousReader?.cancelAndJoin()
+            if (o.spoken && speaker == null) {
+                speaker = Speaker(scope, o.volume, { mixer?.voice(it) }) {
+                    finish(getString(R.string.status_playback_error))
+                }
+            }
+            val keyDeferred = async(Dispatchers.IO) { runCatching { app.readKey() } }
+            val warmupJob = launch {
+                val key = keyDeferred.await().getOrElse { e ->
+                    if (e is CancellationException) throw e
+                    Log.w(SERVICE_TAG, "Failed to decrypt API key", e)
+                    if (isActive) finish(getString(R.string.status_reenter_key))
+                    return@launch
+                }
+                if (!isActive) return@launch
+                val session = Live(
+                    key = key,
+                    options = o,
+                    status = { msg ->
+                        if (source == null) pendingLiveStatus = msg else show(msg)
+                    },
+                    reply = ::receive,
+                    fail = ::finish,
+                    messages = liveMessages()
+                )
+                live = session
+                session.connect()
+            }
             val selected = source ?: try {
                 awaitSource { msg -> show(msg) }
             } catch (e: CancellationException) {
@@ -242,19 +276,9 @@ class TranslateService : Service() {
             source = selected
             val uid = selected.uid
             app.status.update { it.copy(sourceLabel = selected.label) }
-            show(getString(R.string.status_preparing))
-            val key = try {
-                withContext(Dispatchers.IO) { app.readKey() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(SERVICE_TAG, "Failed to decrypt API key", e)
-                if (isActive) finish(getString(R.string.status_reenter_key))
-                return@launch
-            }
-            val session = Live(key, o, ::show, ::receive, ::finish, messages = liveMessages())
-            live = session
-            session.connect()
+            show(pendingLiveStatus ?: getString(R.string.status_preparing))
+            warmupJob.join()
+            val session = live ?: return@launch
             try {
                 if (checkSelfPermission(android.Manifest.permission.DUMP) == PackageManager.PERMISSION_GRANTED)
                     mixer = SourceMixer(scope, uid, app)
@@ -299,7 +323,13 @@ class TranslateService : Service() {
         overlay.render()
         clearCaption?.cancel()
         if (text.isNotEmpty()) clearCaption = scope.launch {
-            delay(5500)
+            var waitMs = captionClearDelayMs(speaker?.remainingMs() ?: 0L)
+            var guard = 0
+            while (waitMs > 0L && guard++ < 8) {
+                delay(waitMs)
+                val remaining = speaker?.remainingMs() ?: 0L
+                waitMs = if (remaining > 0L) remaining + 1500L else 0L
+            }
             app.status.update { it.copy(caption = "") }
             overlay.render()
         }

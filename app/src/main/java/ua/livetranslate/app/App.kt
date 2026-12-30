@@ -60,12 +60,14 @@ class App : Application() {
             val lang = (getString("lang", defaultLang) ?: defaultLang).takeIf { it in languageCodes } ?: defaultLang
             val model = (getString("model", models.first()) ?: models.first()).takeIf { it in models } ?: models.first()
             val voice = (getString("voice", "") ?: "").takeIf { it in voices } ?: ""
+            val instruction = (getString("instruction", "") ?: "").trim().take(MAX_INSTRUCTION_CHARS)
             val original = getFloat("original", .2f).coerceIn(.05f, 1f)
             val underVoice = getFloat("underVoice", .08f).coerceIn(.05f, original)
             options.value = Options(
                 language = lang,
                 model = model,
                 voice = voice,
+                instruction = instruction,
                 spoken = getBoolean("spoken", true),
                 captions = getBoolean("captions", true),
                 bubble = getBoolean("bubble", true),
@@ -89,6 +91,7 @@ class App : Application() {
             putString("lang", o.language)
             putString("model", o.model)
             putString("voice", o.voice)
+            putString("instruction", o.instruction.trim().take(MAX_INSTRUCTION_CHARS))
             putBoolean("spoken", o.spoken)
             putBoolean("captions", o.captions)
             putBoolean("bubble", o.bubble)
