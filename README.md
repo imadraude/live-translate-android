@@ -6,6 +6,12 @@ Real-time voice dubbing and floating subtitles for any Android media app, powere
 
 Watch videos, streams, or lectures in another language without leaving your player — Live Translate listens to internal playback audio, automatically lowers the original track while speaking, and overlays clean floating captions.
 
+<p>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22ua.livetranslate.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fimadraude%2Flive-translate-android%22%2C%22author%22%3A%22imadraude%22%2C%22name%22%3A%22Live%20Translate%22%7D">
+    <img src="docs/assets/badge_obtainium.png" alt="Get it on Obtainium" height="54">
+  </a>
+</p>
+
 ## Highlights
 
 - **Real-time voice dubbing + floating subtitles** powered by `gemini-4-live-translate` (16 target languages, automatic speaker voice matching or preset voices).
@@ -20,12 +26,11 @@ Watch videos, streams, or lectures in another language without leaving your play
 
 Signed APKs are published automatically to GitHub Releases. [Obtainium](https://github.com/ImranR98/Obtainium) installs and updates Live Translate in place while preserving both your saved API key and your `DUMP` permission:
 
-1. Open **Obtainium** → **Add App**.
-2. Paste the repository URL:
+- **One-tap add:** tap the **Get it on Obtainium** badge above and confirm the import dialog in Obtainium.
+- **Manual add:** open **Obtainium** → **Add App**, paste the URL below, and tap **Add** → **Install**:
    ```text
    https://github.com/imadraude/live-translate-android
    ```
-3. Tap **Add** → **Install**.
 
 > **Tip:** If you already use Shizuku, enable **Use Shizuku** in Obtainium settings for one-tap background updates.
 

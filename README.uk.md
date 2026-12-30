@@ -6,6 +6,12 @@
 
 Дивіться відео, стріми чи лекції іноземною мовою прямо у своєму плеєрі — Live Translate бере внутрішній звук відтворення, м’яко приглушує оригінал під час дубляжу й показує акуратні субтитри поверх відео.
 
+<p>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22ua.livetranslate.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fimadraude%2Flive-translate-android%22%2C%22author%22%3A%22imadraude%22%2C%22name%22%3A%22Live%20Translate%22%7D">
+    <img src="docs/assets/badge_obtainium.png" alt="Отримати через Obtainium" height="54">
+  </a>
+</p>
+
 ## Можливості
 
 - **Живий голосовий переклад і субтитри** на базі `gemini-4-live-translate` (16 мов перекладу, автоматичне відтворення тембру мовця або готові голоси).
@@ -20,12 +26,11 @@
 
 Релізи публікуються на GitHub із підписаним APK, тож [Obtainium](https://github.com/ImranR98/Obtainium) автоматично оновлюватиме Live Translate поверх встановленої версії **без втрати ключа Gemini та дозволу `DUMP`**:
 
-1. Відкрийте **Obtainium** → **Додати застосунок**.
-2. Вставте посилання на репозиторій:
+- **В один дотик:** натисніть кнопку **Get it on Obtainium** вище й підтвердьте додавання в Obtainium.
+- **Вручну:** відкрийте **Obtainium** → **Додати застосунок**, вставте посилання нижче та натисніть **Додати** → **Встановити**:
    ```text
    https://github.com/imadraude/live-translate-android
    ```
-3. Натисніть **Додати** → **Встановити**.
 
 > **Порада:** якщо у вас уже є Shizuku, увімкніть **Використовувати Shizuku** у налаштуваннях Obtainium для оновлень в один дотик.
 
