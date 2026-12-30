@@ -118,11 +118,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" apk/LiveTranslate.apk --clobber
           else
+            NOTES="$(printf 'Live Translate %s для Android (підписаний релізний APK).\n\nФайл: `LiveTranslate.apk`\nSHA-256: `%s`\n' "$VERSION" "$APK_SHA256")"
             gh release create "$TAG" apk/LiveTranslate.apk \
               --title "Live Translate $VERSION" \
               --generate-notes \
-              --notes "Live Translate $VERSION для Android (підписаний релізний APK).
-
-Файл: \`LiveTranslate.apk\`
-SHA-256: \`$APK_SHA256\`"
+              --notes "$NOTES"
           fi
