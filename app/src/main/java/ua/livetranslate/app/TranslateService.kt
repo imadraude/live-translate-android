@@ -87,7 +87,7 @@ class TranslateService : Service() {
     private var optionsJob: Job? = null
     private var reader: Job? = null
     private var live: Live? = null
-    private var mixer: SourceMixer? = null
+    @Volatile private var mixer: SourceMixer? = null
     private var speaker: Speaker? = null
     private var clearCaption: Job? = null
     private var newLine = true
@@ -280,6 +280,8 @@ class TranslateService : Service() {
             warmupJob.join()
             val session = live ?: return@launch
             try {
+                mixer?.close()
+                mixer = null
                 if (checkSelfPermission(android.Manifest.permission.DUMP) == PackageManager.PERMISSION_GRANTED)
                     mixer = SourceMixer(scope, uid, app)
                 capture(p, uid) { bytes ->

@@ -126,3 +126,41 @@ class SinglePlayer(private val self: Int) {
         return next?.takeIf { count >= 2 }
     }
 }
+
+enum class MixerState { OFF, NO_DUMP, WAITING, UNSUPPORTED, ACTIVE }
+
+fun mixerState(
+    enabled: Boolean,
+    scanned: Set<Int>?,
+    attachedCount: Int,
+    attempted: Boolean
+): MixerState = when {
+    !enabled -> MixerState.OFF
+    scanned == null -> MixerState.NO_DUMP
+    scanned.isEmpty() -> MixerState.WAITING
+    attachedCount == 0 && attempted -> MixerState.UNSUPPORTED
+    else -> MixerState.ACTIVE
+}
+
+class SessionBackoff(private val retryDelayMs: Long = 2000L) {
+    private val retryAt = mutableMapOf<Int, Long>()
+
+    fun sync(wanted: Set<Int>) {
+        retryAt.keys.retainAll(wanted)
+    }
+
+    fun ready(wanted: Set<Int>, attached: Set<Int>, now: Long): List<Int> =
+        (wanted - attached).filter { now >= (retryAt[it] ?: 0L) }
+
+    fun onAttached(id: Int) {
+        retryAt.remove(id)
+    }
+
+    fun onFailed(id: Int, now: Long) {
+        retryAt[id] = now + retryDelayMs
+    }
+
+    fun nextRetryInMs(wanted: Set<Int>, attached: Set<Int>, now: Long): Long? =
+        (wanted - attached).minOfOrNull { ((retryAt[it] ?: now) - now).coerceAtLeast(50L) }
+}
+

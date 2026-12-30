@@ -100,4 +100,33 @@ class MixTest {
         adjust.adjust(trigger, .08f)
         assertEquals(SilenceGate.Action.END, gate.accept(trigger))
     }
+
+    @Test fun sessionBackoffRetriesPerSessionWithoutBlockingNewOnes() {
+        val backoff = SessionBackoff(retryDelayMs = 2000L)
+        assertEquals(listOf(100), backoff.ready(setOf(100), emptySet(), now = 1000L))
+        backoff.onFailed(100, now = 1000L)
+
+        // Session 100 is cooling down, while brand-new session 200 attaches immediately.
+        assertEquals(listOf(200), backoff.ready(setOf(100, 200), emptySet(), now = 1500L))
+        assertEquals(1500L, backoff.nextRetryInMs(setOf(100, 200), setOf(200), now = 1500L))
+
+        // Session 100 becomes eligible again at 3000ms.
+        assertEquals(listOf(100), backoff.ready(setOf(100, 200), setOf(200), now = 3000L))
+        backoff.onAttached(100)
+        assertNull(backoff.nextRetryInMs(setOf(100, 200), setOf(100, 200), now = 3000L))
+
+        // Dropped session clears its backoff state.
+        backoff.onFailed(100, now = 4000L)
+        backoff.sync(setOf(200))
+        assertEquals(listOf(100), backoff.ready(setOf(100, 200), setOf(200), now = 4500L))
+    }
+
+    @Test fun mixerStateClassification() {
+        assertEquals(MixerState.OFF, mixerState(enabled = false, scanned = null, attachedCount = 0, attempted = false))
+        assertEquals(MixerState.NO_DUMP, mixerState(enabled = true, scanned = null, attachedCount = 0, attempted = false))
+        assertEquals(MixerState.WAITING, mixerState(enabled = true, scanned = emptySet(), attachedCount = 0, attempted = false))
+        assertEquals(MixerState.UNSUPPORTED, mixerState(enabled = true, scanned = setOf(100), attachedCount = 0, attempted = true))
+        assertEquals(MixerState.ACTIVE, mixerState(enabled = true, scanned = setOf(100), attachedCount = 1, attempted = true))
+    }
 }
+

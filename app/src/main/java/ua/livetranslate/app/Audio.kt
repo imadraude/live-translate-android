@@ -206,6 +206,9 @@ class Speaker(scope: CoroutineScope, initial: Float, private val onVoice: (Long)
                     if (wake.receiveCatching().isClosed) break
                     continue
                 }
+                if (volume > 0f && isActive && !closed) {
+                    onVoice(maxOf(read / SPEAKER_BYTES_PER_MS, 50L))
+                }
                 var offset = 0
                 while (offset < read && !closed) {
                     ensureActive()
